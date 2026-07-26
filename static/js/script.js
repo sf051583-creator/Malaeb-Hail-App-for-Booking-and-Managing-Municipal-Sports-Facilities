@@ -9,6 +9,28 @@ document.addEventListener("DOMContentLoaded", () => {
   initLoginForm();
 });
 
+function tx(key, vars) {
+  return window.MalaebI18n ? window.MalaebI18n.t(key, vars) : key;
+}
+
+function translateField(value) {
+  return window.MalaebI18n ? window.MalaebI18n.translateField(value) : value;
+}
+
+function translateParkName(parkId, fallback) {
+  if (window.MalaebI18n && parkId) {
+    return window.MalaebI18n.translatePark(parkId, "name", fallback);
+  }
+  return fallback || "";
+}
+
+function apiMessage(result, fallbackKey) {
+  if (result?.message_key && window.MalaebI18n) {
+    return window.MalaebI18n.t(result.message_key);
+  }
+  return result?.message || tx(fallbackKey);
+}
+
 /* ---------- صفحة الحجز ---------- */
 function initBookingForm() {
   const form = document.getElementById("booking-form");
@@ -59,6 +81,7 @@ function initBookingForm() {
         lat: selectedOption.dataset.lat,
         lng: selectedOption.dataset.lng,
         query: selectedOption.dataset.mapQuery,
+        parkId: selectedOption.dataset.parkId,
       });
     }
     clearSelectedTime();
@@ -74,12 +97,29 @@ function initBookingForm() {
 
   hoursInput.addEventListener("change", updateSummary);
 
+  document.addEventListener("malaeb:langchange", () => {
+    refreshSchedule();
+    updateSummary();
+    const activeCard = document.querySelector(".park-card.is-active");
+    if (activeCard) {
+      focusMapOnPark({
+        name: activeCard.dataset.parkName,
+        lat: activeCard.dataset.lat,
+        lng: activeCard.dataset.lng,
+        query: activeCard.dataset.mapQuery,
+        parkId: activeCard.dataset.parkId,
+      });
+    } else if (mapTitle) {
+      mapTitle.textContent = tx("booking.mapTitle");
+    }
+  });
+
   // تفويض النقر على أزرار الأوقات (أكثر ثباتاً)
   document.getElementById("schedule-body")?.addEventListener("click", (event) => {
     const btn = event.target.closest(".slot-btn");
     if (!btn || btn.disabled) {
       if (btn?.disabled) {
-        showMessage(message, "هذا الوقت غير متاح. اختر وقتاً بلون أخضر.", "error");
+        showMessage(message, tx("msg.slotUnavailable"), "error");
       }
       return;
     }
@@ -90,7 +130,7 @@ function initBookingForm() {
     btn.classList.add("is-selected");
     btn.closest("tr")?.classList.add("is-selected");
     timeInput.value = btn.dataset.time || "";
-    showMessage(message, `تم اختيار الوقت ${timeInput.value}. أكمل البيانات ثم اضغط تأكيد الحجز.`, "success");
+    showMessage(message, tx("msg.slotSelected", { time: timeInput.value }), "success");
     updateSummary();
   });
 
@@ -110,12 +150,12 @@ function initBookingForm() {
     const parkId = getSelectedParkId();
 
     if (!username || !park || !fieldType || !bookingDate || !selectedTime || !hours || hours < 1) {
-      showMessage(message, "يرجى تعبئة جميع الحقول واختيار وقت من الجدول.", "error");
+      showMessage(message, tx("msg.fillAll"), "error");
       return;
     }
 
     if (isSlotBooked(parkId, fieldType, selectedTime, bookingDate)) {
-      showMessage(message, "هذا الوقت محجوز، يرجى اختيار وقت آخر.", "error");
+      showMessage(message, tx("msg.slotBooked"), "error");
       return;
     }
 
@@ -135,17 +175,17 @@ function initBookingForm() {
 
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        showMessage(message, result.message || "تعذر تأكيد الحجز.", "error");
+        showMessage(message, apiMessage(result, "msg.confirmFailed"), "error");
         return;
       }
 
-      showMessage(message, result.message, "success");
+      showMessage(message, apiMessage(result, "api.bookingOk"), "success");
       bookedSet.add(`${parkId}|${fieldType}|${selectedTime}|${bookingDate}`);
       clearSelectedTime();
       refreshSchedule();
       updateSummary();
     } catch (error) {
-      showMessage(message, "حدث خطأ في الاتصال. حاول مرة أخرى.", "error");
+      showMessage(message, tx("msg.networkError"), "error");
     }
   });
 
@@ -191,6 +231,7 @@ function initBookingForm() {
       lat: card.dataset.lat,
       lng: card.dataset.lng,
       query: card.dataset.mapQuery,
+      parkId: card.dataset.parkId,
     });
 
     clearSelectedTime();
@@ -204,26 +245,26 @@ function initBookingForm() {
     });
   }
 
-  function focusMapOnPark({ name, lat, lng, query }) {
+  function focusMapOnPark({ name, lat, lng, query, parkId }) {
     if (!parkMap || !lat || !lng) return;
 
-    // q=lat,lng يظهر دبوس Google الأحمر على الموقع بدقة
-    const label = encodeURIComponent(query || name || "الحديقة");
+    const displayName = translateParkName(parkId, name);
+    const lang = window.MalaebI18n ? window.MalaebI18n.getLang() : "ar";
+    const label = encodeURIComponent(query || name || tx("booking.parkFallback"));
     parkMap.src =
       `https://maps.google.com/maps?q=${lat},${lng}+(${label})` +
-      `&ll=${lat},${lng}&z=17&hl=ar&output=embed`;
-    parkMap.title = `خريطة ${name}`;
+      `&ll=${lat},${lng}&z=17&hl=${lang}&output=embed`;
+    parkMap.title = tx("booking.mapTitleOf", { name: displayName });
 
     if (mapTitle) {
-      mapTitle.textContent = `موقع ${name} على الخريطة`;
+      mapTitle.textContent = tx("booking.mapLocationOf", { name: displayName });
     }
 
     if (mapPin && mapPinLabel) {
       mapPin.hidden = false;
-      mapPinLabel.textContent = name;
+      mapPinLabel.textContent = displayName;
     }
 
-    // تمرير الصفحة إلى الخريطة عند الاختيار
     mapFrame?.scrollIntoView({ behavior: "smooth", block: "center" });
     mapFrame?.classList.add("map-highlight");
     window.setTimeout(() => mapFrame?.classList.remove("map-highlight"), 1200);
@@ -264,7 +305,7 @@ function initBookingForm() {
     const rows = document.querySelectorAll("#schedule-body tr");
 
     if (!parkId || !fieldType || !bookingDate) {
-      scheduleSubtitle.textContent = "اختر حديقة وتاريخاً ونوع ملعب لعرض الأوقات المتاحة";
+      scheduleSubtitle.textContent = tx("booking.scheduleHint");
       rows.forEach((row) => {
         row.classList.remove("is-booked", "is-available", "is-selected");
         row.querySelector(".slot-status").textContent = "—";
@@ -275,8 +316,13 @@ function initBookingForm() {
       return;
     }
 
-    const parkName = parkSelect.value;
-    scheduleSubtitle.textContent = `جدول ${parkName} – ${fieldType} – ${formatArabicDate(bookingDate)}`;
+    const parkId = getSelectedParkId();
+    const parkName = translateParkName(parkId, parkSelect.value);
+    scheduleSubtitle.textContent = tx("msg.scheduleOf", {
+      park: parkName,
+      field: translateField(fieldType),
+      date: formatDisplayDate(bookingDate),
+    });
 
     rows.forEach((row) => {
       const time = row.dataset.time;
@@ -288,10 +334,10 @@ function initBookingForm() {
       row.classList.toggle("is-available", !booked);
       row.classList.remove("is-selected");
 
-      statusCell.textContent = booked ? "محجوز" : "متاح";
+      statusCell.textContent = booked ? tx("booking.booked") : tx("booking.available");
       btn.disabled = booked;
       btn.classList.remove("is-selected");
-      btn.textContent = booked ? "غير متاح" : "اختر";
+      btn.textContent = booked ? tx("booking.unavailable") : tx("booking.choose");
     });
   }
 
@@ -311,15 +357,16 @@ function initBookingForm() {
 
     const endHour = Number(selectedTime.split(":")[0]) + hours;
     const endTime = `${String(endHour).padStart(2, "0")}:00`;
+    const parkId = getSelectedParkId();
 
     summary.hidden = false;
     summary.innerHTML = `
-      <strong>ملخص الحجز</strong>
-      <span>المستخدم: ${username || "—"}</span>
-      <span>الحديقة: ${park}</span>
-      <span>الملعب: ${fieldType}</span>
-      <span>التاريخ: ${formatArabicDate(bookingDate)}</span>
-      <span>الوقت: من ${selectedTime} إلى ${endTime}</span>
+      <strong>${tx("booking.summaryTitle")}</strong>
+      <span>${tx("booking.summaryUser", { value: username || "—" })}</span>
+      <span>${tx("booking.summaryPark", { value: translateParkName(parkId, park) })}</span>
+      <span>${tx("booking.summaryField", { value: translateField(fieldType) })}</span>
+      <span>${tx("booking.summaryDate", { value: formatDisplayDate(bookingDate) })}</span>
+      <span>${tx("booking.summaryTime", { start: selectedTime, end: endTime })}</span>
     `;
   }
 
@@ -349,11 +396,11 @@ function initLoginForm() {
     gate.hidden = true;
     if (success) success.hidden = true;
     if (verify) verify.hidden = false;
-    if (statusText) statusText.textContent = "التحقق من الهوية عبر توكلنا…";
+    if (statusText) statusText.textContent = tx("login.statusVerify");
 
     window.setTimeout(() => {
       if (statusText) {
-        statusText.textContent = "ربط الخدمة بـ خدماتي – أمانة منطقة حائل…";
+        statusText.textContent = tx("login.statusLink");
       }
     }, 900);
 
@@ -397,13 +444,18 @@ function formatDateInput(date) {
   return `${year}-${month}-${day}`;
 }
 
-function formatArabicDate(isoDate) {
+function formatDisplayDate(isoDate) {
   if (!isoDate) return "—";
   const date = new Date(`${isoDate}T00:00:00`);
-  return date.toLocaleDateString("ar-SA", {
+  const lang = window.MalaebI18n ? window.MalaebI18n.getLang() : "ar";
+  return date.toLocaleDateString(lang === "en" ? "en-GB" : "ar-SA", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+}
+
+function formatArabicDate(isoDate) {
+  return formatDisplayDate(isoDate);
 }

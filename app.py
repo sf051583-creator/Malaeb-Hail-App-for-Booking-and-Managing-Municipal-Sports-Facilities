@@ -33,7 +33,7 @@ def employee_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not session.get("employee_logged_in"):
-            flash("يرجى تسجيل الدخول كموظف أولاً.", "error")
+            flash("flash.loginRequired", "error")
             return redirect(url_for("employee_login"))
         return view(*args, **kwargs)
 
@@ -88,10 +88,10 @@ def api_create_booking():
 
     park = db.get_park_by_id(park_id)
     if not park:
-        return jsonify({"ok": False, "message": "الحديقة غير موجودة."}), 400
+        return jsonify({"ok": False, "message_key": "api.parkNotFound", "message": "الحديقة غير موجودة."}), 400
 
     if not username or not field_type or not booking_date or not start_time or hours < 1:
-        return jsonify({"ok": False, "message": "يرجى تعبئة جميع الحقول بشكل صحيح."}), 400
+        return jsonify({"ok": False, "message_key": "api.fillFields", "message": "يرجى تعبئة جميع الحقول بشكل صحيح."}), 400
 
     booking_id, error = db.create_booking(
         {
@@ -106,12 +106,13 @@ def api_create_booking():
     )
 
     if error:
-        return jsonify({"ok": False, "message": error}), 409
+        return jsonify({"ok": False, "message_key": "api.slotTaken", "message": error}), 409
 
     return jsonify(
         {
             "ok": True,
             "id": booking_id,
+            "message_key": "api.bookingOk",
             "message": "تم تأكيد حجزك، شكراً لاستخدامك منصة ملاعب حائل🤍",
         }
     )
@@ -138,10 +139,10 @@ def employee_login():
         ):
             session["employee_logged_in"] = True
             session["employee_name"] = db.EMPLOYEE["name"]
-            flash("تم تسجيل الدخول بنجاح إلى لوحة التحكم.", "success")
+            flash("flash.empLoginOk", "success")
             return redirect(url_for("dashboard"))
 
-        error = "اسم المستخدم أو كلمة المرور غير صحيحة."
+        error = "flash.empLoginBad"
 
     return render_template("employee_login.html", error=error)
 
@@ -149,7 +150,7 @@ def employee_login():
 @app.route("/employee/logout")
 def employee_logout():
     session.clear()
-    flash("تم تسجيل الخروج.", "success")
+    flash("flash.logoutOk", "success")
     return redirect(url_for("employee_login"))
 
 
@@ -169,11 +170,11 @@ def dashboard():
                 lat = float(request.form.get("lat") or 27.51)
                 lng = float(request.form.get("lng") or 41.72)
             except ValueError:
-                flash("إحداثيات غير صحيحة.", "error")
+                flash("flash.badCoords", "error")
                 return redirect(url_for("dashboard") + "#parks")
 
             if not name or not location or not description:
-                flash("يرجى تعبئة اسم الحديقة والموقع والوصف.", "error")
+                flash("flash.parkRequired", "error")
                 return redirect(url_for("dashboard") + "#parks")
 
             park_id = re.sub(r"[^a-z0-9]+", "-", name.lower())
@@ -199,9 +200,9 @@ def dashboard():
                         "fields": db.DEFAULT_FIELDS,
                     }
                 )
-                flash(f"تمت إضافة الحديقة «{name}» بنجاح.", "success")
+                flash(f"flash.parkAdded::{name}", "success")
             except Exception:
-                flash("تعذر إضافة الحديقة. ربما الاسم مستخدم مسبقاً.", "error")
+                flash("flash.parkAddFail", "error")
 
             return redirect(url_for("dashboard") + "#parks")
 
@@ -210,7 +211,7 @@ def dashboard():
             status = request.form.get("status")
             if booking_id and status in {"مؤكد", "مكتمل", "ملغي"}:
                 db.update_booking_status(int(booking_id), status)
-                flash("تم تحديث حالة الحجز.", "success")
+                flash("flash.statusUpdated", "success")
             return redirect(url_for("dashboard") + "#bookings")
 
     return render_template(

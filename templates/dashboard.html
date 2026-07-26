@@ -7,59 +7,65 @@
   <div class="container">
     <div class="dashboard-header">
       <div>
-        <h1 class="page-title">لوحة تحكم الموظف</h1>
-        <p class="page-intro">مرحباً {{ employee_name }}، يمكنك متابعة الحجوزات وإضافة الحدائق من هنا.</p>
+        <h1 class="page-title" data-i18n="dash.title">لوحة تحكم الموظف</h1>
+        <p class="page-intro">
+          <span data-i18n="dash.welcomePrefix">مرحباً</span>
+          {% if employee_name == 'موظف الأمانة' %}
+          <span data-i18n="emp.staffName">موظف الأمانة</span>
+          {% else %}
+          {{ employee_name }}
+          {% endif %}،
+          <span data-i18n="dash.welcomeSuffix">يمكنك متابعة الحجوزات وإضافة الحدائق من هنا.</span>
+        </p>
       </div>
-      <a href="{{ url_for('employee_logout') }}" class="btn btn-secondary">تسجيل الخروج</a>
+      <a href="{{ url_for('employee_logout') }}" class="btn btn-secondary" data-i18n="dash.logout">تسجيل الخروج</a>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <div class="flash-list">
           {% for category, message in messages %}
-          <p class="form-message {{ 'success' if category == 'success' else 'error' }}">{{ message }}</p>
+          <p class="form-message {{ 'success' if category == 'success' else 'error' }}" data-i18n-flash="{{ message }}">{{ message }}</p>
           {% endfor %}
         </div>
       {% endif %}
     {% endwith %}
 
-    <!-- بطاقات الإحصائيات -->
     <div class="stats-grid">
       <div class="stat-card">
-        <span class="stat-label">عدد الحدائق</span>
+        <span class="stat-label" data-i18n="dash.parksCount">عدد الحدائق</span>
         <strong class="stat-value">{{ stats.parks_count }}</strong>
       </div>
       <div class="stat-card">
-        <span class="stat-label">إجمالي الحجوزات</span>
+        <span class="stat-label" data-i18n="dash.bookingsCount">إجمالي الحجوزات</span>
         <strong class="stat-value">{{ stats.bookings_count }}</strong>
       </div>
       <div class="stat-card">
-        <span class="stat-label">حجوزات مؤكدة</span>
+        <span class="stat-label" data-i18n="dash.confirmedCount">حجوزات مؤكدة</span>
         <strong class="stat-value">{{ stats.confirmed_count }}</strong>
       </div>
     </div>
 
     <div class="dashboard-tabs">
-      <a href="#bookings" class="dash-tab">الحجوزات</a>
-      <a href="#parks" class="dash-tab">الحدائق</a>
+      <a href="#bookings" class="dash-tab" data-i18n="dash.tabBookings">الحجوزات</a>
+      <a href="#parks" class="dash-tab" data-i18n="dash.tabParks">الحدائق</a>
     </div>
 
-    <!-- قسم الحجوزات -->
     <section id="bookings" class="dash-panel">
-      <h2>قائمة الحجوزات</h2>
+      <h2 data-i18n="dash.bookingsTitle">قائمة الحجوزات</h2>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
               <th>#</th>
-              <th>المستخدم</th>
-              <th>الحديقة</th>
-              <th>الملعب</th>
-              <th>التاريخ</th>
-              <th>الوقت</th>
-              <th>الساعات</th>
-              <th>الحالة</th>
-              <th>تحديث</th>
+              <th data-i18n="dash.colUser">المستخدم</th>
+              <th data-i18n="dash.colPark">الحديقة</th>
+              <th data-i18n="dash.colField">الملعب</th>
+              <th data-i18n="dash.colDate">التاريخ</th>
+              <th data-i18n="dash.colTime">الوقت</th>
+              <th data-i18n="dash.colHours">الساعات</th>
+              <th data-i18n="dash.colStatus">الحالة</th>
+              <th data-i18n="dash.colUpdate">تحديث</th>
             </tr>
           </thead>
           <tbody>
@@ -68,13 +74,16 @@
               <tr>
                 <td>{{ booking.id }}</td>
                 <td>{{ booking.username }}</td>
-                <td>{{ booking.park_name }}</td>
-                <td>{{ booking.field_type }}</td>
+                <td data-park-id="{{ booking.park_id }}" data-i18n-park="name">{{ booking.park_name }}</td>
+                <td data-i18n-field data-field-ar="{{ booking.field_type }}">{{ booking.field_type }}</td>
                 <td>{{ booking.booking_date }}</td>
                 <td>{{ booking.start_time }}</td>
                 <td>{{ booking.hours }}</td>
                 <td>
-                  <span class="status-badge {% if booking.status == 'مؤكد' %}is-confirmed{% elif booking.status == 'مكتمل' %}is-done{% else %}is-cancelled{% endif %}">
+                  <span
+                    class="status-badge {% if booking.status == 'مؤكد' %}is-confirmed{% elif booking.status == 'مكتمل' %}is-done{% else %}is-cancelled{% endif %}"
+                    data-status="{{ booking.status }}"
+                  >
                     {{ booking.status }}
                   </span>
                 </td>
@@ -83,18 +92,18 @@
                     <input type="hidden" name="action" value="update_status">
                     <input type="hidden" name="booking_id" value="{{ booking.id }}">
                     <select name="status" aria-label="تحديث حالة الحجز {{ booking.id }}">
-                      <option value="مؤكد" {% if booking.status == 'مؤكد' %}selected{% endif %}>مؤكد</option>
-                      <option value="مكتمل" {% if booking.status == 'مكتمل' %}selected{% endif %}>مكتمل</option>
-                      <option value="ملغي" {% if booking.status == 'ملغي' %}selected{% endif %}>ملغي</option>
+                      <option value="مؤكد" data-i18n-option="status.confirmed" {% if booking.status == 'مؤكد' %}selected{% endif %}>مؤكد</option>
+                      <option value="مكتمل" data-i18n-option="status.done" {% if booking.status == 'مكتمل' %}selected{% endif %}>مكتمل</option>
+                      <option value="ملغي" data-i18n-option="status.cancelled" {% if booking.status == 'ملغي' %}selected{% endif %}>ملغي</option>
                     </select>
-                    <button type="submit" class="btn btn-small">حفظ</button>
+                    <button type="submit" class="btn btn-small" data-i18n="dash.save">حفظ</button>
                   </form>
                 </td>
               </tr>
               {% endfor %}
             {% else %}
               <tr>
-                <td colspan="9">لا توجد حجوزات حالياً.</td>
+                <td colspan="9" data-i18n="dash.noBookings">لا توجد حجوزات حالياً.</td>
               </tr>
             {% endif %}
           </tbody>
@@ -102,19 +111,18 @@
       </div>
     </section>
 
-    <!-- قسم الحدائق -->
     <section id="parks" class="dash-panel">
       <div class="parks-admin-layout">
         <div>
-          <h2>الحدائق المسجلة</h2>
+          <h2 data-i18n="dash.parksTitle">الحدائق المسجلة</h2>
           <div class="admin-parks-list">
             {% for park in parks %}
-            <article class="admin-park-item">
-              <img src="{{ url_for('static', filename=park.image) }}" alt="{{ park.name }}">
+            <article class="admin-park-item" data-park-id="{{ park.id }}">
+              <img src="{{ url_for('static', filename=park.image) }}" alt="{{ park.name }}" data-i18n-park="name">
               <div>
-                <h3>{{ park.name }}</h3>
-                <p>{{ park.location }}</p>
-                <small>{{ park.description }}</small>
+                <h3 data-i18n-park="name">{{ park.name }}</h3>
+                <p data-i18n-park="location">{{ park.location }}</p>
+                <small data-i18n-park="description">{{ park.description }}</small>
               </div>
             </article>
             {% endfor %}
@@ -122,42 +130,42 @@
         </div>
 
         <div>
-          <h2>إضافة حديقة جديدة</h2>
+          <h2 data-i18n="dash.addParkTitle">إضافة حديقة جديدة</h2>
           <form method="post" class="form-card admin-form">
             <input type="hidden" name="action" value="add_park">
 
             <div class="form-group">
-              <label for="name">اسم الحديقة</label>
-              <input type="text" id="name" name="name" required placeholder="مثال: حديقة النسيم">
+              <label for="name" data-i18n="dash.parkName">اسم الحديقة</label>
+              <input type="text" id="name" name="name" required placeholder="مثال: حديقة النسيم" data-i18n-placeholder="dash.parkNamePh">
             </div>
 
             <div class="form-group">
-              <label for="location">الموقع</label>
-              <input type="text" id="location" name="location" required placeholder="مثال: حي النسيم – حائل">
+              <label for="location" data-i18n="dash.parkLocation">الموقع</label>
+              <input type="text" id="location" name="location" required placeholder="مثال: حي النسيم – حائل" data-i18n-placeholder="dash.parkLocationPh">
             </div>
 
             <div class="form-group">
-              <label for="description">الوصف</label>
-              <textarea id="description" name="description" rows="3" required placeholder="وصف مختصر عن الحديقة والمرافق"></textarea>
+              <label for="description" data-i18n="dash.parkDesc">الوصف</label>
+              <textarea id="description" name="description" rows="3" required placeholder="وصف مختصر عن الحديقة والمرافق" data-i18n-placeholder="dash.parkDescPh"></textarea>
             </div>
 
             <div class="form-group">
-              <label for="map_query">نص البحث في الخريطة</label>
-              <input type="text" id="map_query" name="map_query" placeholder="مثال: حديقة النسيم حائل">
+              <label for="map_query" data-i18n="dash.mapQuery">نص البحث في الخريطة</label>
+              <input type="text" id="map_query" name="map_query" placeholder="مثال: حديقة النسيم حائل" data-i18n-placeholder="dash.mapQueryPh">
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label for="lat">خط العرض (Latitude)</label>
+                <label for="lat" data-i18n="dash.lat">خط العرض (Latitude)</label>
                 <input type="number" step="0.0001" id="lat" name="lat" value="27.5200" required>
               </div>
               <div class="form-group">
-                <label for="lng">خط الطول (Longitude)</label>
+                <label for="lng" data-i18n="dash.lng">خط الطول (Longitude)</label>
                 <input type="number" step="0.0001" id="lng" name="lng" value="41.7000" required>
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block">إضافة الحديقة</button>
+            <button type="submit" class="btn btn-primary btn-block" data-i18n="dash.addParkBtn">إضافة الحديقة</button>
           </form>
         </div>
       </div>

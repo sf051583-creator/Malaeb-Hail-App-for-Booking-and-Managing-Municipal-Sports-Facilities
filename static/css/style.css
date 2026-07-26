@@ -17,6 +17,33 @@
   --shadow: 0 8px 24px rgba(31, 41, 51, 0.08);
   --radius: 12px;
   --max-width: 1100px;
+  --page-bg: radial-gradient(circle at top left, rgba(45, 138, 87, 0.08), transparent 40%),
+    linear-gradient(180deg, #f7faf8 0%, var(--gray-100) 100%);
+  --header-bg: #ffffff;
+  --card-bg: #ffffff;
+  --text-main: #1f2933;
+  --text-muted: #3d4a54;
+}
+
+html.theme-dark {
+  --green-dark: #8fd4ad;
+  --green-main: #3fa86b;
+  --green-light: #5fc48a;
+  --green-soft: #163528;
+  --gray-900: #e8eef2;
+  --gray-700: #c5ced6;
+  --gray-500: #9aa7b2;
+  --gray-200: #2a3640;
+  --gray-100: #1a2229;
+  --white: #12181e;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --page-bg: radial-gradient(circle at top left, rgba(63, 168, 107, 0.12), transparent 40%),
+    linear-gradient(180deg, #0f1419 0%, #151c23 100%);
+  --header-bg: #161d24;
+  --card-bg: #1a2229;
+  --text-main: #e8eef2;
+  --text-muted: #c5ced6;
+  color-scheme: dark;
 }
 
 /* ---------- إعادة ضبط أساسية ---------- */
@@ -36,11 +63,10 @@ body {
   display: flex;
   flex-direction: column;
   font-family: "Cairo", "Tahoma", sans-serif;
-  color: var(--gray-900);
-  background:
-    radial-gradient(circle at top left, rgba(45, 138, 87, 0.08), transparent 40%),
-    linear-gradient(180deg, #f7faf8 0%, var(--gray-100) 100%);
+  color: var(--text-main);
+  background: var(--page-bg);
   line-height: 1.7;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
 img {
@@ -70,7 +96,7 @@ main {
 
 /* ---------- الهيدر ---------- */
 .site-header {
-  background: var(--white);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--gray-200);
   position: sticky;
   top: 0;
@@ -85,6 +111,75 @@ main {
   padding: 0.9rem 0;
   flex-wrap: wrap;
 }
+
+html[dir="ltr"] .header-inner {
+  flex-direction: row-reverse;
+}
+
+.header-start {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--gray-200);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--gray-100);
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--gray-700);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  min-width: 2.2rem;
+}
+
+.lang-btn.is-active {
+  background: var(--green-main);
+  color: #fff;
+}
+
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--gray-200);
+  background: var(--gray-100);
+  color: var(--green-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--green-main);
+  background: var(--green-soft);
+}
+
+.theme-icon {
+  display: none;
+  line-height: 0;
+}
+
+html:not(.theme-dark) .theme-icon-moon { display: block; }
+html.theme-dark .theme-icon-sun { display: block; }
 
 .brand {
   display: flex;
